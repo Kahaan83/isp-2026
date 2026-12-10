@@ -20,4 +20,3 @@ Other ideas we are considering: ReconAI (payment reconciliation) and ClaimShield
 - Kahaan Shah: ideation and development
 - Hitkash Thaker: ideation and development
 
-# loan-watch
