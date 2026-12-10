@@ -5,7 +5,7 @@ Agentic AI Financial Crime Detection & Investigation Platform
 ## Team
 
 - Kahaan Shah
-- Hitkash Thaker
+- Hitaksh Thaker
 
 ## Our idea so far
 
