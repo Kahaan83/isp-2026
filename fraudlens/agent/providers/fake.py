@@ -92,5 +92,7 @@ def default_script() -> list[AssistantTurn]:
         ),
         _turn(_call(4, "search_regulations", query="suspicious transaction report timing", k=3)),
         _turn(_call(5, "draft_report", report=report)),
+        # Reached only if draft_report failed: the loop nudges once, then gives up.
         _turn(text="Report drafted."),
+        _turn(text="No further evidence available."),
     ]

@@ -342,3 +342,23 @@ def test_on_step_receives_each_step(server, conn):
     assert [e["tool"] for e in seen if e["type"] == "step"] == ["get_transactions",
                                                                 "draft_report"]
     assert seen[-1]["type"] == "finished" and seen[-1]["status"] == "report_ready"
+
+
+def test_default_fake_script_without_p3_tools_ends_needs_more_info(settings, conn):
+    """The Compose CI run: the real tool server has no search_regulations/draft_report yet."""
+    from fraudlens.agent.providers.fake import default_script
+
+    case_id = make_case(conn)
+    result = run(build_server(settings), conn, case_id, FakeProvider(default_script()))
+    assert result.status == "needs_more_info"
+    assert result.steps == 5
+
+
+def test_default_fake_script_with_p3_tools_saves_its_report(server, conn):
+    from fraudlens.agent.providers.fake import default_script
+
+    case_id = make_case(conn)
+    result = run(server, conn, case_id, FakeProvider(default_script()))
+    assert result.status == "report_ready"
+    (report,) = reports(conn, case_id)
+    assert report[2] is True and report[1]["recommendation"] == "needs_more_info"
