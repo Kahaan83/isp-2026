@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     FRAUDLENS_DATA_DIR=/data \
-    FRAUDLENS_WORK_DIR=/work
+    FRAUDLENS_WORK_DIR=/work \
+    FRAUDLENS_MODELS_DIR=/models
 
 # xgboost's Linux wheel needs the OpenMP runtime.
 RUN apt-get update \
@@ -25,10 +26,11 @@ COPY fraudlens ./fraudlens
 COPY ml ./ml
 COPY scripts ./scripts
 COPY supabase ./supabase
-RUN pip install --no-deps . \
+# Editable, so fraudlens.config.REPO is /app in every process (api, celery, scripts).
+RUN pip install --no-deps -e . \
     && useradd --create-home --uid 1000 fraudlens \
-    && mkdir -p /data /work \
-    && chown fraudlens:fraudlens /data /work
+    && mkdir -p /data /work /models \
+    && chown fraudlens:fraudlens /data /work /models
 
 USER fraudlens
 EXPOSE 8000

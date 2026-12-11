@@ -3,6 +3,10 @@ name: fraudlens
 
 x-app: &app
   image: fraudlens-python:dev
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.python
+  pull_policy: build
   env_file:
     - path: .env
       required: false
@@ -28,9 +32,6 @@ services:
 
   api:
     <<: *app
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.python
     command: ["uvicorn", "fraudlens.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
