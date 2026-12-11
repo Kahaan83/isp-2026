@@ -19,7 +19,7 @@ WORKDIR /app
 # Dependencies first, so code edits don't reinstall them.
 COPY pyproject.toml ./
 RUN mkdir fraudlens && touch fraudlens/__init__.py \
-    && pip install ".[ml,api]" \
+    && pip install ".[ml,api,agent]" \
     && rm -rf fraudlens build *.egg-info
 
 COPY fraudlens ./fraudlens

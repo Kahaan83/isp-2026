@@ -15,7 +15,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install
-        run: pip install -e ".[ml,api,dev]"
+        run: pip install -e ".[ml,api,agent,dev]"
       - name: Ruff
         run: ruff check
       - name: Tests (database tests use a pgvector testcontainer on the runner's Docker)

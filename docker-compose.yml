@@ -62,11 +62,20 @@ services:
 
   toolserver:
     <<: *app
-    # Placeholder until Task 2.3 makes this the MCP server on :8100.
-    command: ["python", "-m", "http.server", "8100", "--directory", "/tmp"]
-    depends_on:
-      api:
-        condition: service_started
+    # MCP evidence tools over streamable HTTP. Internal only (no ports:); the worker connects to
+    # http://toolserver:8100/mcp. Bound to 0.0.0.0 so the SDK's localhost DNS-rebinding guard
+    # does not reject the "toolserver:8100" Host header. Refuses to start with the development
+    # pseudonym secret unless FRAUDLENS_AUTH_MODE=test: set FRAUDLENS_PSEUDONYM_SECRET in .env.
+    command: ["python", "-m", "fraudlens.tools.server", "--transport", "http",
+              "--host", "0.0.0.0", "--port", "8100"]
+    # The only service that reads transaction Parquet (spec §4.1): the host's data dir, read-only.
+    volumes:
+      - ./data:/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health', timeout=10)"]
+      interval: 10s
+      timeout: 15s
+      retries: 10
 
 volumes:
   fraudlens-data:
