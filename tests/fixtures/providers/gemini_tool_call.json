@@ -1,0 +1,19 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {"text": "Looking at the subject's recent transactions first.", "thoughtSignature": "Q2lRQjBlMmtiMVZTZ0ZjQQ=="},
+          {"functionCall": {"name": "get_transactions", "args": {"account": "SUBJECT", "window_hours": 72, "direction": "both"}}, "thoughtSignature": "RXFzYWtBdGhvdWdodHNpZw=="},
+          {"functionCall": {"name": "get_network", "args": {"account": "SUBJECT", "hops": 2}}}
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {"promptTokenCount": 1834, "candidatesTokenCount": 61, "thoughtsTokenCount": 212, "totalTokenCount": 2107},
+  "modelVersion": "gemini-3.5-flash-lite",
+  "responseId": "fixture-1"
+}

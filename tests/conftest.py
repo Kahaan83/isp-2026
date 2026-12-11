@@ -91,3 +91,15 @@ def fixture_settings(monkeypatch):
     get_settings.cache_clear()
     yield get_settings()
     get_settings.cache_clear()
+
+
+def pytest_collection_modifyitems(config, items):
+    """Live provider tests (real network, real keys) run only with RUN_LIVE=1."""
+    import os
+
+    if os.environ.get("RUN_LIVE") == "1":
+        return
+    skip = pytest.mark.skip(reason="live provider test: set RUN_LIVE=1 to run")
+    for item in items:
+        if "live" in item.keywords:
+            item.add_marker(skip)

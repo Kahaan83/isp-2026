@@ -842,6 +842,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - Produces: Celery task `score_batch(minute_iso: str) -> int` (alerts created).
   - It selects the minute's transactions whose score ranks within the running daily budget, or that have any enabled rule hit.
   - It inserts alerts with `ON CONFLICT (transaction_id) DO NOTHING`, then enqueues `investigate_alert` when `investigate` is true.
+  - Every alert row sets `sender_key`, the transaction's canonical sender key (`canonical_account_key`, column added by migration `0006_agent.sql` in Task 4.3). `investigate_alert` takes the case subject from it; an alert without it fails as `investigation_failed`.
   - A daily counter is kept in Redis under `budget:{day}`.
 
 - [ ] **Step 1: Write failing tests** (eager Celery, fakeredis, fixture scores):
@@ -1040,6 +1041,7 @@ Each page task follows the same cycle: a Vitest + Testing Library test with MSW 
 **Interfaces:**
 - Produces: `start_eval_run(conn, provider_name: str, eval_set: EvalSet) -> int` (run id), and Celery `run_eval(run_id)`.
   - It creates alerts and cases with `actor_kind="system"` and investigates them sequentially through the rate limiter, writing `eval_items`.
+  - Alerts it creates set `sender_key` (see Task 6.1), or their investigations fail.
   - It resumes from the last completed item after a crash or restart.
   - For the injection subset, each item runs twice: once normally, and once with `cases.suppress_memos = true` (the clean run). Both reports are recorded.
 

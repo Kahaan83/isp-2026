@@ -1,0 +1,14 @@
+{
+  "id": "msg_fixture",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "sig-fixture"},
+    {"type": "text", "text": "Checking the network."},
+    {"type": "tool_use", "id": "toolu_1", "name": "get_network", "input": {"account": "SUBJECT", "hops": 2}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 3000, "output_tokens": 120}
+}
