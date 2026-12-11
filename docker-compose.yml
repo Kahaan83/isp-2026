@@ -1,0 +1,72 @@
+# Local stack (demo laptop). Supabase stays hosted: set FRAUDLENS_DATABASE_URL in .env.
+name: fraudlens
+
+x-app: &app
+  image: fraudlens-python:dev
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.python
+  pull_policy: build
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    FRAUDLENS_DATA_DIR: /data
+    FRAUDLENS_REDIS_URL: redis://redis:6379/0
+    FRAUDLENS_TOOLSERVER_URL: http://toolserver:8100/mcp
+  volumes:
+    - fraudlens-data:/data
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *app
+    command: ["uvicorn", "fraudlens.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
+      interval: 10s
+      timeout: 15s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "fraudlens.worker.app", "worker", "-c", "2", "--loglevel=info"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "fraudlens.worker.app", "beat", "--loglevel=info",
+              "--schedule", "/tmp/celerybeat-schedule"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  toolserver:
+    <<: *app
+    # Placeholder until Task 2.3 makes this the MCP server on :8100.
+    command: ["python", "-m", "http.server", "8100", "--directory", "/tmp"]
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  fraudlens-data:

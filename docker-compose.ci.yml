@@ -1,0 +1,36 @@
+# CI overlay: local Postgres (pgvector) instead of Supabase, test auth, fake LLM, fixture data.
+x-ci-env: &ci-env
+  FRAUDLENS_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/fraudlens
+  FRAUDLENS_AUTH_MODE: test
+  FRAUDLENS_TEST_JWT_SECRET: ci-only-test-secret
+  FRAUDLENS_LLM_PROVIDER: fake
+  FRAUDLENS_EMBEDDER: fake
+  FRAUDLENS_DATA_DIR: /fixture
+
+x-ci-app: &ci-app
+  environment: *ci-env
+  volumes:
+    - ./tests/fixtures/small:/fixture:ro
+  depends_on:
+    redis:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fraudlens
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fraudlens"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api: *ci-app
+  worker: *ci-app
+  beat: *ci-app
+  toolserver: *ci-app
