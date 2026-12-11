@@ -1,0 +1,16 @@
+data/raw/
+data/processed/
+data/synthetic/
+ml/artifacts/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.log
+.cache/
+Thumbs.db

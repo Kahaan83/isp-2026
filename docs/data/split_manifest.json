@@ -1,0 +1,76 @@
+{
+  "generated_by": "ml/training/build_features.py",
+  "script_sha256": "fd58946321b5ddc99e2beddcfab41ff3df8ff6c16d60d530e7071d0eff84de6f",
+  "duckdb_version": "2.0.1",
+  "source": "data/processed/transactions.parquet",
+  "total_transactions": 5078345,
+  "total_positives": 5177,
+  "splits": [
+    {
+      "name": "train",
+      "interval": "[start, end)",
+      "start": "2022-09-01 00:00:00",
+      "end": "2022-09-08 00:00:00",
+      "transactions": 3731672,
+      "positives": 3027,
+      "prevalence": 0.0008111645396487151,
+      "first_timestamp": "2022-09-01 00:00:00",
+      "last_timestamp": "2022-09-07 23:59:00"
+    },
+    {
+      "name": "validation",
+      "interval": "[start, end)",
+      "start": "2022-09-08 00:00:00",
+      "end": "2022-09-09 00:00:00",
+      "transactions": 482773,
+      "positives": 539,
+      "prevalence": 0.0011164667452405169,
+      "first_timestamp": "2022-09-08 00:00:00",
+      "last_timestamp": "2022-09-08 23:59:00"
+    },
+    {
+      "name": "primary_test",
+      "interval": "[start, end)",
+      "start": "2022-09-09 00:00:00",
+      "end": "2022-09-11 00:00:00",
+      "transactions": 862792,
+      "positives": 956,
+      "prevalence": 0.0011080306725143488,
+      "first_timestamp": "2022-09-09 00:00:00",
+      "last_timestamp": "2022-09-10 23:59:00"
+    },
+    {
+      "name": "tail_stress",
+      "interval": "[start, end)",
+      "start": "2022-09-11 00:00:00",
+      "end": "2022-09-19 00:00:00",
+      "transactions": 1108,
+      "positives": 655,
+      "prevalence": 0.5911552346570397,
+      "first_timestamp": "2022-09-11 00:05:00",
+      "last_timestamp": "2022-09-18 16:18:00"
+    }
+  ],
+  "rules": [
+    "Splits are frozen half-open timestamp intervals.",
+    "The full-period EDA informed these boundaries (dense Sep 1-10 vs. sparse, label-shifted Sep 11-18 tail); they are not tuned on any model result.",
+    "tail_stress is never pooled with primary_test.",
+    "primary_test and tail_stress are not used for model selection, feature selection or threshold tuning.",
+    "Earlier transactions from previous splits may contribute to history; labels never do."
+  ],
+  "run": {
+    "total_seconds": 1039.32,
+    "stage_timings_seconds": {
+      "load_source": 103.53,
+      "account_ids": 293.46,
+      "event_stream": 19.59,
+      "history_windows": 431.89,
+      "assemble_write": 128.9,
+      "validate": 56.89
+    },
+    "peak_working_set_mb": 1948.8,
+    "buckets": 8,
+    "memory_limit": "2GB",
+    "threads": 2
+  }
+}
