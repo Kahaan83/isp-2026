@@ -37,14 +37,29 @@ class Settings(BaseSettings):
     # LLM providers.
     llm_provider: Literal["gemini", "groq", "anthropic", "ollama", "fake"] = "gemini"
     llm_fallbacks: list[str] = ["groq"]
+    llm_timeout_s: float = 120.0
+    # Model ids and free-tier budgets checked 11 Dec 2026 (gemini-2.5-flash shut down 1 Dec
+    # 2026; Groq retired llama-3.3-70b-versatile 16 Aug 2026). Confirm the per-minute numbers
+    # in AI Studio and the Groq console: providers publish them per project, not in the docs.
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_rpm: int = 15
+    gemini_tpm: int = 250_000
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_rpm: int = 30
+    groq_tpm: int = 8_000
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-opus-5-5"
+    anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    anthropic_rpm: int = 50
+    anthropic_tpm: int = 400_000
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b"
+
+    # Investigation loop.
+    agent_max_tool_calls: int = 12
+    agent_timeout_s: int = 300
 
     # Evidence tools.
     pseudonym_secret: str = "dev-only-pseudonym-secret-change-me"

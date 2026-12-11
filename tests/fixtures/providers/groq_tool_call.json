@@ -1,0 +1,21 @@
+{
+  "id": "chatcmpl-fixture",
+  "object": "chat.completion",
+  "created": 1765440000,
+  "model": "openai/gpt-oss-120b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {"id": "call_a1", "type": "function", "function": {"name": "get_customer_profile", "arguments": "{\"account\":\"SUBJECT\"}"}},
+          {"id": "call_a2", "type": "function", "function": {"name": "get_network", "arguments": "{\"account\": \"SUBJECT\", \"hops\": "}}
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": {"prompt_tokens": 2100, "completion_tokens": 40, "total_tokens": 2140}
+}

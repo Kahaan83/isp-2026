@@ -38,16 +38,18 @@ api = [
 ]
 agent = [
     "mcp==2.3.0",  # 2.x: FastMCP is now mcp.server.mcpserver.MCPServer
-    "google-genai",
-    "groq",
-    "anthropic",
-    "fastembed",
+    "google-genai==3.9.0",
+    "groq==1.7.0",
+    "anthropic==2.20.0",
+    "fastembed==0.9.1",
+    "jsonschema==4.26.0",
 ]
 dev = [
     "pytest",
     "ruff",
     "testcontainers[postgres]",
     "httpx",
+    "fakeredis==2.41.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -57,6 +59,7 @@ include = ["fraudlens*"]
 testpaths = ["tests", "ml/tests"]
 pythonpath = ["."]
 addopts = "-p no:cacheprovider"
+markers = ["live: calls a real LLM provider (needs keys; skipped unless RUN_LIVE=1)"]
 
 [tool.ruff]
 line-length = 100
