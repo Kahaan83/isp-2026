@@ -523,3 +523,61 @@ def test_live_groq_tool_call():
         "Use the tool.", [{"role": "user", "content": "Weather in Pune?"}], [LIVE_TOOL]
     )
     assert turn.stop == "tool_use" and turn.tool_calls[0].name == "get_weather"
+
+
+# --- Review fixes ---------------------------------------------------------------------------
+
+
+def test_gemini_malformed_function_call_is_its_own_stop():
+    from google.genai import types
+
+    from fraudlens.agent.providers.gemini import parse_gemini_response
+
+    for reason in ("MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL", "TOO_MANY_TOOL_CALLS"):
+        resp = types.GenerateContentResponse.model_validate({"candidates": [{
+            "content": {"role": "model", "parts": []}, "finishReason": reason,
+            "finishMessage": "Malformed function call: get_network(hops=)"}]})
+        turn = parse_gemini_response(resp, "m")
+        assert turn.stop == "malformed_call" and turn.tool_calls == []
+        assert "get_network" in turn.text
+
+
+def test_groq_tool_use_failed_becomes_a_parse_error_call_not_an_outage():
+    import groq
+
+    from fraudlens.agent.providers.groq import bad_tool_call_turn, map_groq_error
+
+    body = {"error": {"message": "Failed to call a function.", "code": "tool_use_failed",
+                      "type": "invalid_request_error",
+                      "failed_generation": '<function=get_network>{"hops": }'}}
+    err = groq.BadRequestError("bad", response=_httpx_response(400), body=body)
+    turn = bad_tool_call_turn(err, "openai/gpt-oss-120b")
+    assert turn is not None and turn.stop == "tool_use" and turn.provider == "groq"
+    (call,) = turn.tool_calls
+    assert call.name == "get_network" and call.id.startswith("groq-bad-")
+    assert "hops" in call.parse_error
+    other = groq.BadRequestError("bad", response=_httpx_response(400),
+                                 body={"error": {"code": "context_length_exceeded"}})
+    assert bad_tool_call_turn(other, "m") is None
+    assert isinstance(map_groq_error(other), ProviderUnavailable)
+
+
+def test_fallback_tries_cooling_providers_after_the_ready_ones_fail():
+    clock = FakeClock()
+    gemini = FakeProvider([ProviderUnavailable("503"), _end("gemini back")], name="gemini")
+    groq_p = FakeProvider([_end("g1", provider="groq"), ProviderRateLimited(retry_after=30)],
+                          name="groq")
+    fb = FallbackProvider([gemini, groq_p], clock=clock)
+    assert fb.complete("s", [], []).text == "g1"  # gemini cooled for 60 s
+    clock.now += 5
+    # groq is rate limited; gemini is still cooling but must be tried rather than giving up
+    assert fb.complete("s", [], []).text == "gemini back"
+
+
+def test_build_provider_shares_rate_limiters_across_investigations():
+    s = _settings(llm_provider="gemini", llm_fallbacks=["groq"], gemini_api_key="g",
+                  groq_api_key="q")
+    a, b = build_provider(s), build_provider(s)
+    assert a.providers[0].limiter is b.providers[0].limiter
+    assert a.providers[1].limiter is b.providers[1].limiter
+    assert a.providers[0].limiter is not a.providers[1].limiter

@@ -49,8 +49,13 @@ AGENT_TOOLS = (
 DRAFT_TOOL = "draft_report"
 MAX_INVALID_DRAFTS = 2
 MAX_NUDGES = 1
+MAX_CORRECTIONS = 3
 STORED_RESULT_CHARS = 20_000
 
+CORRECTION = ("Your last function call was malformed and was not run ({detail}). Resend it as "
+              "a valid call whose arguments are a JSON object matching the tool's schema.")
+FINAL_TURN = ("The tool call limit of {cap} has been reached; further evidence calls will not "
+              "run. Call draft_report now with your best report from the evidence you have.")
 NUDGE = ("You have not saved a report. Call draft_report now with your best report; use "
          "recommendation needs_more_info if the evidence is insufficient.")
 
@@ -136,11 +141,11 @@ class _Run:
 
     def check_call(self, call: ToolCall) -> tuple[dict | None, str | None]:
         """(arguments with case_id injected, None) or (None, error message for the model)."""
+        if call.parse_error:
+            return None, f"{call.name}: {call.parse_error}. Send arguments as a JSON object."
         if call.name not in self.schemas:
             return None, (f"unknown tool {call.name!r}. Available tools: "
                           f"{', '.join(self.schemas)}.")
-        if call.parse_error:
-            return None, f"{call.name}: {call.parse_error}. Send arguments as a JSON object."
         args = {k: v for k, v in call.arguments.items() if k not in TOOL_HIDDEN_PARAMS}
         validator = jsonschema.Draft202012Validator(self.schemas[call.name])
         problems = sorted(validator.iter_errors(args), key=lambda e: list(e.absolute_path))
@@ -258,7 +263,8 @@ class _Run:
         })
         self.emit({"type": "started", "tools": [s.name for s in self.specs]})
         messages: list[dict] = [{"role": "user", "content": await self.opening_message()}]
-        nudges = 0
+        nudges = corrections = 0
+        final_turn = False
         while True:
             if self.timed_out():
                 return self.give_up(f"time limit of {self.timeout_s:g} s reached")
@@ -283,6 +289,13 @@ class _Run:
 
             if turn.stop == "refusal":
                 return self.give_up("the model refused to continue")
+            if turn.stop == "malformed_call":
+                corrections += 1
+                if corrections > MAX_CORRECTIONS:
+                    return self.give_up("the model kept sending malformed tool calls")
+                messages.append({"role": "user", "content": CORRECTION.format(
+                    detail=(turn.text or "no detail")[:300])})
+                continue
             if not turn.tool_calls:
                 if nudges < MAX_NUDGES:
                     nudges += 1
@@ -290,9 +303,20 @@ class _Run:
                     continue
                 return self.give_up("the model stopped without saving a valid report")
 
+            nudges = 0  # a turn that used tools earns a fresh nudge later
+            capped = False
             for call in turn.tool_calls:
-                if self.steps >= self.max_tool_calls:
-                    return self.give_up(f"tool call limit of {self.max_tool_calls} reached")
+                if capped or (self.steps >= self.max_tool_calls
+                              and not (final_turn and call.name == DRAFT_TOOL)):
+                    if final_turn:
+                        return self.give_up(f"tool call limit of {self.max_tool_calls} reached")
+                    # Answer every remaining call (providers reject unanswered tool calls),
+                    # then give the model one turn that can only draft the report.
+                    capped = True
+                    messages.append(tool_message(call, wrap_tool_result(
+                        {"error": "not run: tool call limit reached"}, tool=call.name),
+                        is_error=True))
+                    continue
                 if self.timed_out():
                     return self.give_up(f"time limit of {self.timeout_s:g} s reached")
                 self.steps += 1
@@ -325,6 +349,15 @@ class _Run:
                                         "detail": detail})
                     if self.invalid_drafts >= MAX_INVALID_DRAFTS:
                         return self.give_up(f"{MAX_INVALID_DRAFTS} invalid draft_report attempts")
+            if self.steps >= self.max_tool_calls and not final_turn:
+                if DRAFT_TOOL not in self.schemas:
+                    return self.give_up(f"tool call limit of {self.max_tool_calls} reached")
+                final_turn = True
+                self.specs = [s for s in self.specs if s.name == DRAFT_TOOL]
+                messages.append({"role": "user",
+                                 "content": FINAL_TURN.format(cap=self.max_tool_calls)})
+            elif final_turn:
+                return self.give_up(f"tool call limit of {self.max_tool_calls} reached")
 
 
 async def investigate(

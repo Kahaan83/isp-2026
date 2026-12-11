@@ -19,7 +19,9 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 Message = dict[str, Any]
-Stop = Literal["tool_use", "end", "max_tokens", "refusal"]
+# malformed_call: the provider rejected the model's own tool call (Gemini MALFORMED_FUNCTION_CALL);
+# the loop answers with a correction instead of a tool result.
+Stop = Literal["tool_use", "end", "max_tokens", "refusal", "malformed_call"]
 
 
 @dataclass(frozen=True)

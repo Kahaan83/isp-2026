@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable
 
@@ -20,13 +21,25 @@ from fraudlens.config import Settings
 log = logging.getLogger(__name__)
 
 DEFAULT_COOLDOWN_S = 60.0
+# One limiter per (provider, model) per process, shared by every investigation, so a new case
+# does not start with a fresh per-minute budget. Separate worker processes do not share it.
+_LIMITERS: dict[tuple[str, str], RateLimiter] = {}
+_LIMITERS_LOCK = threading.Lock()
+
+
+def shared_limiter(name: str, model: str, rpm: int, tpm: int) -> RateLimiter:
+    with _LIMITERS_LOCK:
+        limiter = _LIMITERS.get((name, model))
+        if limiter is None or (limiter.rpm, limiter.tpm) != (rpm, tpm):
+            limiter = _LIMITERS[(name, model)] = RateLimiter(rpm, tpm)
+        return limiter
 
 
 class FallbackProvider:
     """Tries each provider in order. On ProviderRateLimited or ProviderUnavailable it records the
     failure, cools that provider down (retry_after, else 60 s) and moves on.
 
-    Cooling providers are skipped while another one is available. If every provider fails, it
+    Ready providers are tried first, then cooling ones (soonest first). If every provider fails, it
     raises ProviderRateLimited (all were rate limited; retry_after = the shortest) or
     ProviderUnavailable.
     """
@@ -54,8 +67,9 @@ class FallbackProvider:
     ) -> AssistantTurn:
         now = self._clock()
         ready = [i for i in range(len(self.providers)) if self._cool_until.get(i, 0) <= now]
-        order = ready or sorted(range(len(self.providers)),
-                                key=lambda i: self._cool_until.get(i, 0))
+        cooling = sorted((i for i in range(len(self.providers)) if i not in ready),
+                         key=lambda i: self._cool_until.get(i, 0))
+        order = ready + cooling  # cooling ones last, soonest first, rather than not at all
         failures: list[Exception] = []
         for i in order:
             provider = self.providers[i]
@@ -117,7 +131,7 @@ def _make(name: str, s: Settings) -> LLMProvider | None:
                            1_000, 10_000_000)
     else:
         raise ValueError(f"unknown LLM provider {name!r}")
-    return RateLimitedProvider(inner, RateLimiter(rpm, tpm))
+    return RateLimitedProvider(inner, shared_limiter(name, inner.model, rpm, tpm))
 
 
 def build_provider(settings: Settings) -> LLMProvider:

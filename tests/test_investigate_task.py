@@ -189,3 +189,41 @@ def test_alert_without_sender_key_fails_cleanly(env, conn):
 def test_unknown_alert(env, conn):
     assert tasks.investigate_alert.delay(999).get() == {"status": "error",
                                                          "reason": "unknown alert 999"}
+
+
+def test_stale_investigations_are_swept_to_failed(env, conn):
+    alert_id = make_alert(conn)
+    (case_id,) = conn.execute(
+        "INSERT INTO cases (alert_id, status, as_of, subject_account_key, updated_at)"
+        " VALUES (%s, 'investigating', %s, %s, now() - interval '2 hours') RETURNING id",
+        [alert_id, MULE_AS_OF, MULE]).fetchone()
+    fresh = make_alert(conn)
+    conn.execute("INSERT INTO cases (alert_id, status, as_of, subject_account_key)"
+                 " VALUES (%s, 'investigating', %s, %s)", [fresh, MULE_AS_OF, MULE])
+    assert tasks.sweep_stale_investigations.delay().get() == [case_id]
+    assert case_row(conn, case_id)[0] == "investigation_failed"
+    assert conn.execute("SELECT count(*) FROM audit_events WHERE entity_id = %s AND"
+                        " action = 'case.investigation_failed'", [str(case_id)]).fetchone()[0]
+    assert "fraudlens.sweep_stale_investigations" in {
+        e["task"] for e in app.conf.beat_schedule.values()}
+
+
+def test_finishing_run_never_overwrites_a_newer_claim_or_human_decision(env, conn):
+    alert_id = make_alert(conn)
+
+    class HumanActsMidRun(FakeProvider):
+        def complete(self, system, messages, tools):
+            if len(self.calls) == 1:
+                with __import__("psycopg").connect(env.settings.database_url,
+                                                   autocommit=True) as c:
+                    c.execute("UPDATE cases SET status = 'str_draft', version = version + 1")
+            return super().complete(system, messages, tools)
+
+    env_provider = HumanActsMidRun(good_script())
+    tasks.build_provider = lambda s: env_provider  # monkeypatched back by the env fixture
+    out = tasks.investigate_alert.delay(alert_id).get()
+    assert out["status"] == "discarded"
+    status, *_ = case_row(conn, out["case_id"])
+    assert status == "str_draft"
+    assert conn.execute("SELECT count(*) FROM audit_events WHERE action = 'case.result_discarded'"
+                        ).fetchone()[0] == 1

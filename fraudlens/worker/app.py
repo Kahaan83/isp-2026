@@ -15,4 +15,11 @@ app.conf.update(
     timezone="UTC",
     enable_utc=True,
     result_expires=3600,
+    beat_schedule={
+        # Recovery for runs killed without cleanup (worker restart, OOM, hard time limit).
+        "sweep-stale-investigations": {
+            "task": "fraudlens.sweep_stale_investigations",
+            "schedule": 300.0,
+        },
+    },
 )

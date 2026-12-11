@@ -362,3 +362,32 @@ def test_default_fake_script_with_p3_tools_saves_its_report(server, conn):
     assert result.status == "report_ready"
     (report,) = reports(conn, case_id)
     assert report[2] is True and report[1]["recommendation"] == "needs_more_info"
+
+
+def test_malformed_call_turn_gets_a_correction_and_the_run_continues(server, conn):
+    case_id = make_case(conn)
+    malformed = AssistantTurn("Malformed function call: get_network(hops=)", [],
+                              "malformed_call", Usage(1, 1), "fake", "fake-1")
+    provider = FakeProvider([
+        malformed,
+        turn(txns(1)),
+        turn(text="thinking"),  # an empty turn after tool calls gets a fresh nudge
+        malformed,
+        turn(draft(2)),
+    ])
+    result = run(server, conn, case_id, provider)
+    assert result.status == "report_ready"
+    correction = provider.calls[1]["messages"][-1]
+    assert correction["role"] == "user" and "malformed" in correction["content"].lower()
+    assert "get_network" in correction["content"]
+
+
+def test_cap_offers_one_final_draft_turn(server, conn):
+    case_id = make_case(conn)
+    provider = FakeProvider([turn(txns(1)), turn(txns(2), txns(3)), turn(draft(4))])
+    result = run(server, conn, case_id, provider, max_tool_calls=2)
+    assert result.status == "report_ready" and result.steps == 3
+    # every call of the capped turn got a result, and the last turn offered only draft_report
+    assert len(tool_messages(provider, 2)) == 3
+    assert [t.name for t in provider.calls[2]["tools"]] == ["draft_report"]
+    assert "limit" in provider.calls[2]["messages"][-1]["content"]

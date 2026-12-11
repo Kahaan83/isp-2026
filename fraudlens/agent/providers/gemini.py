@@ -25,6 +25,7 @@ _REFUSAL_REASONS = {
     "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY",
     "LANGUAGE",
 }
+_MALFORMED_REASONS = {"MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL", "TOO_MANY_TOOL_CALLS"}
 
 
 def to_gemini_tools(specs: list[ToolSpec]) -> list[dict]:
@@ -107,6 +108,9 @@ def parse_gemini_response(response, model: str) -> AssistantTurn:
     reason = candidate.finish_reason.name if candidate.finish_reason else "STOP"
     if calls:
         stop = "tool_use"
+    elif reason in _MALFORMED_REASONS:
+        detail = candidate.finish_message or reason
+        return AssistantTurn(detail, [], "malformed_call", usage, PROVIDER, model, raw=content)
     elif reason == "MAX_TOKENS":
         stop = "max_tokens"
     elif reason in _REFUSAL_REASONS:
