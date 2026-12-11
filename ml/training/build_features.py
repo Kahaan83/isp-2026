@@ -38,8 +38,14 @@ from account_identity import (  # noqa: E402
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-TRANSACTIONS = ROOT / "data" / "processed" / "transactions.parquet"
-FEATURES = ROOT / "data" / "processed" / "features.parquet"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from fraudlens.config import get_settings  # noqa: E402
+
+DATA = get_settings().data_dir
+WORK = get_settings().work_dir
+TRANSACTIONS = DATA / "processed" / "transactions.parquet"
+FEATURES = DATA / "processed" / "features.parquet"
 MANIFEST = ROOT / "docs" / "data" / "split_manifest.json"
 EXPECTED_TRANSACTIONS = 5_078_345
 EXPECTED_POSITIVES = 5_177
@@ -121,8 +127,9 @@ DAY = timedelta(hours=24)
 
 # --------------------------------------------------------------------------- utils
 def default_work_root() -> Path:
-    """Temporary files belong on D: (C: has limited space)."""
-    return Path("D:/") if Path("D:/").exists() else Path.cwd()
+    """Temporary files go under the configured work dir (FRAUDLENS_WORK_DIR)."""
+    WORK.mkdir(parents=True, exist_ok=True)
+    return WORK
 
 
 def sql_str(value: str | Path) -> str:

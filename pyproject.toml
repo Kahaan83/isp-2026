@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraudlens"
+version = "0.1.0"
+description = "AML investigation copilot for Indian banks (ISP 2026)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "duckdb",
+    "pyarrow",
+    "polars",
+    "numpy",
+    "psycopg[binary,pool]>=3.2",
+]
+
+[project.optional-dependencies]
+ml = [
+    "scikit-learn",
+    "xgboost",
+    "networkx",
+    "threadpoolctl",
+    "joblib",
+    "pandas",
+    "matplotlib",
+]
+api = [
+    "fastapi",
+    "uvicorn[standard]",
+    "celery[redis]",
+    "redis",
+]
+agent = [
+    "mcp",
+    "google-genai",
+    "groq",
+    "anthropic",
+    "fastembed",
+]
+dev = [
+    "pytest",
+    "ruff",
+    "testcontainers[postgres]",
+    "httpx",
+]
+
+[tool.setuptools.packages.find]
+include = ["fraudlens*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "ml/tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# Hitaksh's Phase 008/009 scripts and notebooks keep their own style.
+extend-exclude = ["ml", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

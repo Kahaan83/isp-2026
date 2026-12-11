@@ -14,3 +14,10 @@ dist/
 *.log
 .cache/
 Thumbs.db
+data/
+work/
+models/
+.superpowers/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

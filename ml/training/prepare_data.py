@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import tempfile
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -16,8 +17,14 @@ import duckdb
 
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW = ROOT / "data" / "raw"
-OUTPUT = ROOT / "data" / "processed"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from fraudlens.config import get_settings  # noqa: E402
+
+DATA = get_settings().data_dir
+WORK = get_settings().work_dir
+RAW = DATA / "raw"
+OUTPUT = DATA / "processed"
 TRANSACTIONS_INPUT = RAW / "HI-Small_Trans.csv"
 ACCOUNTS_INPUT = RAW / "HI-Small_accounts.csv"
 TRANSACTION_OUTPUT = OUTPUT / "transactions.parquet"
@@ -516,10 +523,8 @@ def main() -> None:
     verify_header(ACCOUNTS_INPUT, ACCOUNT_HEADER)
     source_digest = file_sha256(TRANSACTIONS_INPUT)
 
-    d_drive = Path("D:/")
-    if not d_drive.exists():
-        raise OSError("D: drive is required for temporary staging and spill space.")
-    staging_root = Path(tempfile.mkdtemp(prefix="FraudLens_cleaning_", dir=d_drive))
+    WORK.mkdir(parents=True, exist_ok=True)
+    staging_root = Path(tempfile.mkdtemp(prefix="FraudLens_cleaning_", dir=WORK))
     transaction_staging = staging_root / "transactions.parquet"
     accounts_staging = staging_root / "accounts.parquet"
     spill_directory = staging_root / "duckdb_spill"
@@ -584,10 +589,10 @@ def main() -> None:
                 {"column": row[0], "type": row[1]} for row in accounts_schema
             ],
             "outputs": {
-                str(TRANSACTION_OUTPUT.relative_to(ROOT)): {
+                str(Path("data") / TRANSACTION_OUTPUT.relative_to(DATA)): {
                     "bytes": TRANSACTION_OUTPUT.stat().st_size
                 },
-                str(ACCOUNTS_OUTPUT.relative_to(ROOT)): {
+                str(Path("data") / ACCOUNTS_OUTPUT.relative_to(DATA)): {
                     "bytes": ACCOUNTS_OUTPUT.stat().st_size
                 },
             },

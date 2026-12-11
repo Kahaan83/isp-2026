@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -21,8 +22,14 @@ except ImportError:
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TRANSACTIONS = ROOT / "data" / "processed" / "transactions.parquet"
-ACCOUNTS = ROOT / "data" / "processed" / "accounts.parquet"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from fraudlens.config import get_settings  # noqa: E402
+
+DATA = get_settings().data_dir
+WORK = get_settings().work_dir
+TRANSACTIONS = DATA / "processed" / "transactions.parquet"
+ACCOUNTS = DATA / "processed" / "accounts.parquet"
 FIGURES = ROOT / "docs" / "data" / "figures"
 REPORT = ROOT / "docs" / "data" / "eda_report.md"
 EXPECTED_TRANSACTIONS = 5_078_345
@@ -992,7 +999,8 @@ Analysis and figure generation completed in {execution_seconds:.2f} seconds. No 
 
 def run_analysis() -> dict[str, Any]:
     started = time.perf_counter()
-    staging = Path(tempfile.mkdtemp(prefix="FraudLens_eda_", dir="D:/"))
+    WORK.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix="FraudLens_eda_", dir=WORK))
     connection = duckdb.connect()
     try:
         connection.execute("SET threads=2")

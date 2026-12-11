@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -29,8 +30,14 @@ import duckdb
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-FEATURES = ROOT / "data" / "processed" / "features.parquet"
-DEFAULT_OUT = Path("D:/FraudLens_ml_work")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from fraudlens.config import get_settings  # noqa: E402
+
+DATA = get_settings().data_dir
+WORK = get_settings().work_dir
+FEATURES = DATA / "processed" / "features.parquet"
+DEFAULT_OUT = WORK / "FraudLens_ml_work"
 
 SPLITS = ["train", "validation", "primary_test", "tail_stress"]
 CATEGORICAL = ["payment_currency", "receiving_currency", "payment_format"]

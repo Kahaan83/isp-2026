@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import sys
 import time
 from pathlib import Path
 
@@ -33,7 +34,13 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_WORK = Path("D:/FraudLens_ml_work")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from fraudlens.config import get_settings  # noqa: E402
+
+DATA = get_settings().data_dir
+WORK = get_settings().work_dir
+DEFAULT_WORK = WORK / "FraudLens_ml_work"
 DEFAULT_OUT = ROOT / "ml" / "artifacts" / "phase009"
 CALENDAR = ["hour_of_day", "day_of_week"]
 BUDGETS = [0.001, 0.005, 0.01]  # alert budgets: fraction of transactions flagged
