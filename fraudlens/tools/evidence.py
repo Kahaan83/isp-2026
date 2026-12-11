@@ -159,9 +159,12 @@ class EvidenceStore:
         memos = processed / "memos.parquet"
         if memos.is_file():
             memo_join = (
-                f"LEFT JOIN (SELECT transaction_id, memo FROM read_parquet({_sql_path(memos)}))"
+                "LEFT JOIN (SELECT transaction_id,"
+                " string_agg(memo, ' | ' ORDER BY memo) AS memo"
+                f" FROM read_parquet({_sql_path(memos)}) GROUP BY transaction_id)"
                 " m USING (transaction_id)"
             )
+            # One row per transaction even if it has several memos (Task 9.1 adds injections).
             memo_col = "m.memo"
         else:
             memo_join, memo_col = "", "CAST(NULL AS VARCHAR)"

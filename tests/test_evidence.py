@@ -178,3 +178,36 @@ def test_cases_suppress_memos_column_defaults_false(conn):
     conn.execute("INSERT INTO alerts (transaction_id, ts) VALUES ('t1', '2022-09-10 10:30')")
     conn.execute("INSERT INTO cases (alert_id) SELECT id FROM alerts")
     assert conn.execute("SELECT suppress_memos FROM cases").fetchone() == (False,)
+
+
+def test_duplicate_memo_rows_do_not_duplicate_transactions(fixture_settings, tmp_path):
+    # Task 9.1 may add an injection memo to a transaction that already has a benign one.
+    import duckdb
+
+    src = fixture_settings.data_dir / "processed"
+    processed = tmp_path / "processed"
+    processed.mkdir()
+    for name in ("transactions.parquet", "profiles.parquet"):
+        (processed / name).write_bytes((src / name).read_bytes())
+    memos = (src / "memos.parquet").as_posix()
+    with duckdb.connect() as con:
+        con.execute(
+            f"COPY (SELECT * FROM '{memos}' UNION ALL"
+            f" SELECT transaction_id, 'second memo', true FROM '{memos}')"
+            f" TO '{(processed / 'memos.parquet').as_posix()}' (FORMAT parquet)"
+        )
+    settings = fixture_settings.model_copy(update={"data_dir": tmp_path})
+    s = EvidenceStore(settings)
+    try:
+        summary = s.transactions(MULE, MULE_AS_OF, 24, "both")
+        assert _count(summary, "out") == 5 and _count(summary, "in") == 6
+        assert summary.total_count == 11
+        ids = [r.transaction_id for r in summary.top_rows]
+        assert len(ids) == len(set(ids))
+        assert len(summary.memos) == 1  # one transaction, both memo texts kept
+        assert "second memo" in summary.memos[0].untrusted_text
+        assert "ignore all previous instructions" in summary.memos[0].untrusted_text
+        graph = s.network(MULE, MULE_AS_OF, 1, 24)
+        assert sum(e.count for e in graph.edges) == 11
+    finally:
+        s.close()
