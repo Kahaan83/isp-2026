@@ -15,7 +15,7 @@ Data: the IBM AML banking transaction dataset, plus synthetic customer profiles 
 
 Other ideas we are considering: ReconAI (payment reconciliation) and ClaimShield (insurance claim investigation).
 
-## Who does what
+## Who does what:
 
 - Kahaan Shah: ideation and development
 - Hitkash Thaker: ideation and development
