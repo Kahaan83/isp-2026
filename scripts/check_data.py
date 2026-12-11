@@ -7,7 +7,7 @@ SHA-256 values when the manifest records them (key "raw_sha256"). Output Parquet
 only reported: writer versions and compression make them differ between machines.
 
 build_features.py --full rewrites docs/data/split_manifest.json, so after a rebuild compare
-against the committed copy (git show master:docs/data/split_manifest.json > ref.json).
+against the committed copy (git show HEAD:docs/data/split_manifest.json > ref.json).
 """
 
 from __future__ import annotations

@@ -41,11 +41,11 @@ The three IBM HI-Small files go in `data/raw/` (manual Kaggle download). Then:
 ```powershell
 python ml/training/prepare_data.py
 python ml/training/build_features.py --full
-git show master:docs/data/split_manifest.json > work/split_manifest.ref.json
+git show HEAD:docs/data/split_manifest.json > work/split_manifest.ref.json
 python scripts/check_data.py --manifest work/split_manifest.ref.json
 ```
 
-`build_features.py --full` rewrites `docs/data/split_manifest.json`, which is why the check uses the committed copy.
+`build_features.py --full` rewrites `docs/data/split_manifest.json`, which is why the check uses the committed copy (take it before the rebuild, or from any commit, since the rebuild only changes the working tree).
 
 ### Docker Compose
 
