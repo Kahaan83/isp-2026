@@ -9,6 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No AI co-author trailers in history
+        run: |
+          if git log --format=%B | grep -iE '^co-authored-by:.*(claude|anthropic)'; then
+            echo "A commit lists Claude as co-author. Remove the trailer (see CLAUDE.md)."
+            exit 1
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

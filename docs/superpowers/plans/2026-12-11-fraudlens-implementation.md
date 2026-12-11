@@ -23,6 +23,36 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Spec:** `docs/superpowers/specs/2026-12-11-fraudlens-design.md` (approved 11 Dec 2026). Section references like "§5.5" point there. Background sources: `C:\Users\kahaa\Downloads\FraudLens project proposal.md` and `C:\Users\kahaa\Downloads\FraudLens India market research (combined and fact-checked).md`.
 
+## Progress (keep this up to date)
+
+**Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
+
+_Last updated: 12 Dec 2026 (Kahaan)._
+
+| Phase | Owner | Status | Where / notes |
+| --- | --- | --- | --- |
+| P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
+| P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
+| P3 Regulatory corpus | Hitaksh | Not started | |
+| P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
+| P5 Backend | Kahaan | **Next** | |
+| P6 Replay | Hitaksh | Not started | |
+| P7 Mule hold | Hitaksh | Not started | |
+| P8 Frontend | Kahaan | Not started | |
+| P9 Evaluation | Hitaksh | Not started | |
+| P10 Ship | both | Not started | |
+
+**Open items**
+- **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
+- Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default.
+- Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
+- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
+- Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
+- Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
+
+---
+
 ## Global Constraints
 
 - Deadline: final review **24 Dec 2026**. Demo machine: Kahaan's laptop (Ryzen 5 5600H, 15.4 GB RAM, Windows 11, C: only).
@@ -156,15 +186,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `embedder: Literal["fastembed","fake"] = "fastembed"`, `embed_cache_dir: Path = REPO/"work"/"fastembed"`, `toolserver_url: str = "http://toolserver:8100/mcp"`
 - Produces: `get_settings() -> Settings` (cached).
 
-- [ ] **Step 1: Merge.** Run `git checkout -b build/p0-foundation master && git merge --no-ff origin/fraudlens-data-ml-pipeline`. Expected: clean merge (the branch only adds files).
-- [ ] **Step 2: Run Hitaksh's tests as-is.** Run `python -m pytest ml/tests -q` (pytest runs `unittest` classes). Expected: 24 passed.
-- [ ] **Step 3: Write failing tests** in `tests/test_config.py`:
+- [x] **Step 1: Merge.** Run `git checkout -b build/p0-foundation master && git merge --no-ff origin/fraudlens-data-ml-pipeline`. Expected: clean merge (the branch only adds files).
+- [x] **Step 2: Run Hitaksh's tests as-is.** Run `python -m pytest ml/tests -q` (pytest runs `unittest` classes). Expected: 24 passed.
+- [x] **Step 3: Write failing tests** in `tests/test_config.py`:
   - `test_defaults_point_inside_repo`: `get_settings().work_dir` is under the repo root.
   - `test_env_override`: setting env `FRAUDLENS_WORK_DIR=/tmp/x` makes `work_dir == Path("/tmp/x")`.
   - `test_no_hardcoded_drive_paths`: no file in `ml/training/` matches regex `["'][A-Z]:[/\\]`.
-- [ ] **Step 4: Implement** `Settings` (env prefix `FRAUDLENS_`, `.env` file support). Replace the three D: defaults with `get_settings().work_dir / "<subdir>"`. `pyproject.toml` groups the deps listed in the tech stack into extras `ml`, `api`, `agent`, `dev` (pytest, ruff, testcontainers[postgres]).
-- [ ] **Step 5: Verify.** Run `python -m pytest tests/test_config.py ml/tests -q`. Expected: all pass. Run `ruff check fraudlens tests`. Expected: clean.
-- [ ] **Step 6: Commit** with message `chore: merge data/ML pipeline branch; configurable paths; Settings`.
+- [x] **Step 4: Implement** `Settings` (env prefix `FRAUDLENS_`, `.env` file support). Replace the three D: defaults with `get_settings().work_dir / "<subdir>"`. `pyproject.toml` groups the deps listed in the tech stack into extras `ml`, `api`, `agent`, `dev` (pytest, ruff, testcontainers[postgres]).
+- [x] **Step 5: Verify.** Run `python -m pytest tests/test_config.py ml/tests -q`. Expected: all pass. Run `ruff check fraudlens tests`. Expected: clean.
+- [x] **Step 6: Commit** with message `chore: merge data/ML pipeline branch; configurable paths; Settings`.
 
 ### Task 0.2: Rebuild the dataset on the demo laptop and verify against the manifest
 
@@ -180,16 +210,16 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
     - the **raw** input SHA-256 values, from which `transaction_id` is derived.
   - It does **not** compare output Parquet file hashes: writer versions and compression make those differ between machines. It reports them for information only.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_check_raw_lists_missing_files` on an empty tmp dir returns all 3 names.
   - `test_check_processed_detects_count_mismatch`: a fixture parquet with 1 row less than `manifest_small.json` gives `ok is False` and a mismatch string naming the split.
-- [ ] **Step 2: Implement** using DuckDB `SELECT split, count(*), sum(is_laundering), min(timestamp), max(timestamp) FROM read_parquet(...) GROUP BY split`. In `pyproject.toml`, pin `duckdb` to the version recorded in the manifest (2.0.1 per the session summary), and pin scikit-learn/xgboost/numpy to exact versions so both laptops match.
-- [ ] **Step 3: Manual data step (Kahaan).**
+- [x] **Step 2: Implement** using DuckDB `SELECT split, count(*), sum(is_laundering), min(timestamp), max(timestamp) FROM read_parquet(...) GROUP BY split`. In `pyproject.toml`, pin `duckdb` to the version recorded in the manifest (2.0.1 per the session summary), and pin scikit-learn/xgboost/numpy to exact versions so both laptops match.
+- [x] **Step 3: Manual data step (Kahaan).**
   - Install WSL2 (`wsl --install`, reboot) and Docker Desktop with the WSL2 backend.
   - Download the HI-Small files of IBM's "Transactions for Anti Money Laundering" dataset from Kaggle into `data/raw/`.
   - Run `python ml/training/prepare_data.py`, then `python ml/training/build_features.py --full`.
-- [ ] **Step 4: Verify.** Run `python scripts/check_data.py`. Expected: `OK`, with train 3,731,672/3,027; validation 482,773/539; primary_test 862,792/956; tail_stress 1,108/655.
-- [ ] **Step 5: Commit** with message `feat: data presence and manifest checks`.
+- [x] **Step 4: Verify.** Run `python scripts/check_data.py`. Expected: `OK`, with train 3,731,672/3,027; validation 482,773/539; primary_test 862,792/956; tail_stress 1,108/655.
+- [x] **Step 5: Commit** with message `feat: data presence and manifest checks`.
 
 ### Task 0.3: Database schema and DB helper
 
@@ -212,13 +242,13 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `demo_clock(id int pk check (id=1), offset_seconds bigint default 0)`
 - Produces: `fraudlens.db.connect() -> psycopg.Connection` and `transaction()` context manager, both from `Settings.database_url`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_all_core_tables_exist` (query `information_schema.tables` for the list above).
   - `test_role_check_rejects_unknown_role`.
   - `test_alert_transaction_id_unique`.
-- [ ] **Step 2: Implement** `0001_core.sql` and `db.py`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_schema.py -q`. Expected: pass (Docker Desktop running).
-- [ ] **Step 4: Commit** with message `feat: core schema and db helper`.
+- [x] **Step 2: Implement** `0001_core.sql` and `db.py`.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_schema.py -q`. Expected: pass (Docker Desktop running).
+- [x] **Step 4: Commit** with message `feat: core schema and db helper`.
 
 ### Task 0.4: Append-only, hash-chained audit log
 
@@ -230,14 +260,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - Produces: `append(conn, *, actor: str, actor_kind: str, action: str, entity: str, entity_id: str, payload: dict) -> int`, which returns the new id. `hash = sha256(prev_hash + canonical_json(row without hash))`. Appends are serialised with `pg_advisory_xact_lock(42)`.
 - Produces: `verify_chain(conn) -> VerifyResult(ok: bool, checked: int, first_bad_id: int | None)`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_update_and_delete_rejected`: both raise `psycopg.errors.RaiseException`.
   - `test_chain_verifies_after_100_appends`.
   - `test_tamper_detected`: as superuser run `ALTER TABLE audit_events DISABLE TRIGGER ALL`, edit row 50's payload, re-enable. `verify_chain` returns `ok False, first_bad_id 50`.
   - `test_concurrent_appends_keep_chain` (10 threads × 10 appends, then verify ok).
-- [ ] **Step 2: Implement.** Canonical JSON uses `json.dumps(sort_keys=True, separators=(",",":"), default=str)`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_audit.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: append-only hash-chained audit log`.
+- [x] **Step 2: Implement.** Canonical JSON uses `json.dumps(sort_keys=True, separators=(",",":"), default=str)`.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_audit.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: append-only hash-chained audit log`.
 
 ### Task 0.5: Fixture dataset for tests and CI
 
@@ -254,12 +284,12 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - One `features.parquet` is produced by running `build_features.py` on it. A patterns file holds two attempts (`FAN-IN`, `CYCLE`) whose rows match fixture transactions.
 - Later tasks use it as `fixture_settings` (pytest fixture that points `data_dir` at `tests/fixtures/small`).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_fixture_has_expected_shapes` (row count, the five named accounts exist).
   - `test_fixture_features_match_pipeline` (re-running `build_features` on the fixture reproduces the committed parquet's row count and schema).
-- [ ] **Step 2: Implement** the deterministic generator (seed 7). Commit the generated files: they are small and fake, not data.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_fixture.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `test: committed synthetic fixture dataset`.
+- [x] **Step 2: Implement** the deterministic generator (seed 7). Commit the generated files: they are small and fake, not data.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_fixture.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `test: committed synthetic fixture dataset`.
 
 ### Task 0.6: Docker Compose skeleton and CI
 
@@ -281,13 +311,13 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `compose` (`docker compose -f docker-compose.yml -f docker-compose.ci.yml build`).
   - The frontend job is added in Task 8.1. The smoke job is added in Task 10.1.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_health_ok` (TestClient, db and redis mocked up).
   - `test_ping_task_eager` (`task_always_eager=True`, returns `"pong"`).
-- [ ] **Step 2: Implement.** Document in `README.md` how to fill the data volume: `docker compose run --rm -v ./data:/src api cp -r /src/processed /data/`.
-- [ ] **Step 3: Verify locally.** Run `docker compose up -d` then `curl localhost:8000/health`. Expected: `"status":"ok"`. Run `docker compose exec worker celery -A fraudlens.worker.app inspect ping`. Expected: `pong`.
-- [ ] **Step 4: Verify CI.** Push the branch. Expected: `python` and `compose` jobs green.
-- [ ] **Step 5: Commit** with message `build: compose skeleton, health, celery ping, CI`. Merge P0 to `master`.
+- [x] **Step 2: Implement.** Document in `README.md` how to fill the data volume: `docker compose run --rm -v ./data:/src api cp -r /src/processed /data/`.
+- [x] **Step 3: Verify locally.** Run `docker compose up -d` then `curl localhost:8000/health`. Expected: `"status":"ok"`. Run `docker compose exec worker celery -A fraudlens.worker.app inspect ping`. Expected: `pong`.
+- [x] **Step 4: Verify CI.** Push the branch. Expected: `python` and `compose` jobs green.
+- [x] **Step 5: Commit** with message `build: compose skeleton, health, celery ping, CI`. Merge P0 to `master`.
 
 ---
 
@@ -446,7 +476,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `network(account_key, as_of, hops: int, window_hours: int) -> Subgraph`. `Subgraph` holds `nodes ≤ 60`, `edges ≤ 150` (aggregated per pair and currency), `cycles: list[list[key]]` (length ≤ 4), `fan_in: bool`, `fan_out: bool` and `truncated: bool`. `hops` is clamped to 1..3.
   - `profile(account_key) -> Profile | None`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_view_has_no_label_columns` (`DESCRIBE txn` has no `is_laundering`, `split`, `is_injection`).
   - `test_transactions_respect_as_of` (a row 1 minute after `as_of` is excluded; the row at `as_of` is included).
   - `test_window_clamped_to_168h`.
@@ -455,9 +485,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_network_finds_cycle` (C1–C2–C3).
   - `test_memos_returned_as_untrusted_text`.
   - `test_suppress_memos_hides_all_memos`.
-- [ ] **Step 2: Implement.** One DuckDB connection per store, with `memory_limit` and `threads` from Settings.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_evidence.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: label-free, time-bounded evidence store`.
+- [x] **Step 2: Implement.** One DuckDB connection per store, with `memory_limit` and `threads` from Settings.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_evidence.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: label-free, time-bounded evidence store`.
 
 ### Task 2.2: Case-scoped pseudonymisation
 
@@ -470,14 +500,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `unmask(alias) -> str`; raises `KeyError` if the alias is unknown.
   - `mask_payload(obj) -> obj`: recursively replaces every known account key in a dict/list.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_same_key_same_alias_in_case`.
   - `test_different_cases_different_aliases`.
   - `test_unmask_roundtrip`.
   - `test_mask_payload_leaves_no_raw_keys` (serialise to JSON and assert no fixture key substring remains).
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_masking.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: case-scoped pseudonymisation`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_masking.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: case-scoped pseudonymisation`.
 
 ### Task 2.3: MCP tool server (evidence tools)
 
@@ -498,16 +528,16 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - `search_regulations` and `draft_report` are added in Tasks 3.3 and 3.5.
 - Produces: `TOOL_HIDDEN_PARAMS = {"case_id"}`. The agent loop strips these from the schemas the model sees and injects them itself.
 
-- [ ] **Step 1: Write failing tests** with an in-memory MCP client session against the server on fixture data:
+- [x] **Step 1: Write failing tests** with an in-memory MCP client session against the server on fixture data:
   - `test_lists_evidence_tools`.
   - `test_no_tool_accepts_as_of` (no input schema has an `as_of` property).
   - `test_subject_alias_resolves`.
   - `test_unknown_alias_returns_tool_error`.
   - `test_results_are_masked` (no raw fixture key in any result JSON).
   - `test_result_size_under_12kb_for_heavy` (serialised result length).
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_tool_server.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: MCP evidence tools with hidden case context`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_tool_server.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: MCP evidence tools with hidden case context`.
 
 ---
 
@@ -667,7 +697,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - `RateLimiter(rpm: int, tpm: int, clock=time.monotonic)` with `acquire(estimated_tokens: int) -> None` (blocks).
 - `FallbackProvider(providers: list[LLMProvider])`: on `ProviderRateLimited` or `ProviderUnavailable` it tries the next provider and records which one answered. `build_provider(settings) -> LLMProvider` wires the primary plus `llm_fallbacks`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_fake_provider_replays_script`.
   - `test_converters_preserve_required_and_enums` (CaseReport schema round-trips through each converter).
   - `test_gemini_parser_extracts_tool_calls` (recorded JSON fixture).
@@ -675,9 +705,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_fallback_provider_moves_on_rate_limit`.
   - `test_fallback_raises_when_all_fail`.
   - Live tests `test_live_gemini_tool_call` and `test_live_groq_tool_call`, marked `@pytest.mark.live` and skipped unless `RUN_LIVE=1`.
-- [ ] **Step 2: Implement.** Check the current free-tier limits and model ids for Gemini and Groq on the day, and set the Settings defaults and `RateLimiter` numbers from them.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_providers.py -q`. Expected: pass, with live tests skipped. Then run `RUN_LIVE=1 python -m pytest -m live -q`. Expected: pass with real keys.
-- [ ] **Step 4: Commit** with message `feat: model-agnostic providers, rate limiting, fallback`.
+- [x] **Step 2: Implement.** Check the current free-tier limits and model ids for Gemini and Groq on the day, and set the Settings defaults and `RateLimiter` numbers from them.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_providers.py -q`. Expected: pass, with live tests skipped. Then run `RUN_LIVE=1 python -m pytest -m live -q`. Expected: pass with real keys. _(Open: the live part needs API keys in `.env` and P1's scores.)_
+- [x] **Step 4: Commit** with message `feat: model-agnostic providers, rate limiting, fallback`.
 
 ### Task 4.2: Prompts and investigation loop
 
@@ -696,7 +726,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - An unknown tool or invalid arguments returns an `is_error` tool result.
   - After 2 invalid `draft_report` attempts, or when the cap or timeout is reached, it saves a `needs_more_info` report holding the collected errors.
 
-- [ ] **Step 1: Write failing tests**, all with `FakeProvider` and the in-memory MCP:
+- [x] **Step 1: Write failing tests**, all with `FakeProvider` and the in-memory MCP:
   - `test_happy_path_saves_valid_report`.
   - `test_case_id_injected_not_from_model` (the model sends `case_id=999`, and the tool receives the real id).
   - `test_unknown_tool_and_bad_args_return_error_results`.
@@ -705,9 +735,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_every_step_audited`.
   - `test_agent_tool_list_has_no_status_changing_tool` (tool names ⊆ the 5 known names).
   - `test_untrusted_memo_only_inside_untrusted_block`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_loop.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: investigation loop with audit and guardrails`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_loop.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: investigation loop with audit and guardrails`.
 
 ### Task 4.3: Celery investigation task and progress events
 
@@ -720,17 +750,17 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - On an exception, or when the result is `failed`, the case goes to status `investigation_failed` (retryable) and an audit event is written.
 - Produces: `rerun_investigation(case_id)` for the API.
 
-- [ ] **Step 1: Write failing tests** (eager Celery, FakeProvider, fakeredis):
+- [x] **Step 1: Write failing tests** (eager Celery, FakeProvider, fakeredis):
   - `test_task_creates_case_and_report`.
   - `test_progress_published_per_step`.
   - `test_investigation_failure_marks_case_retryable`.
   - `test_rerun_creates_new_report_keeps_old`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_investigate_task.py -q`. Expected: pass.
-- [ ] **Step 4: Live check (manual).** With Compose up, real `scores_primary_test.parquet` and a Gemini key, insert one alert with a high score and run `docker compose exec worker python -m fraudlens.worker.tasks investigate 1`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_investigate_task.py -q`. Expected: pass.
+- [ ] **Step 4: Live check (manual).** With Compose up, real `scores_primary_test.parquet` and a Gemini key, insert one alert with a high score and run `docker compose exec worker python -m fraudlens.worker.tasks investigate 1`. _(Open: the live part needs API keys in `.env` and P1's scores.)_
   - Expected: a valid report with at least 2 citations, in under 2 minutes.
   - Record tokens and requests per investigation in `docs/eval/results.md`. These numbers set the `RateLimiter` and the eval-set size.
-- [ ] **Step 5: Commit** with message `feat: Celery investigation task with live progress`.
+- [x] **Step 5: Commit** with message `feat: Celery investigation task with live progress`.
 
 ---
 
