@@ -78,6 +78,28 @@ class Pseudonymizer:
                 return self._remember(account_key, row[0])
         raise RuntimeError(f"no free alias for an account in case {self._case_id}")
 
+    def mask_many(self, account_keys) -> dict[str, str]:
+        """mask() for many keys with one lookup query (a tool result can carry 60 keys)."""
+        wanted = [k for k in dict.fromkeys(account_keys) if k not in self._by_key]
+        if wanted:
+            for key, alias in self._conn.execute(
+                "SELECT account_key, alias FROM pseudonyms"
+                " WHERE case_id = %s AND account_key = ANY(%s)",
+                [self._case_id, wanted],
+            ).fetchall():
+                self._remember(key, alias)
+        new = [k for k in wanted if k not in self._by_key]
+        if new:
+            # One insert for the 4-character aliases; collisions fall back to mask() below.
+            for key, alias in self._conn.execute(
+                "INSERT INTO pseudonyms (case_id, alias, account_key)"
+                " SELECT %s, a, k FROM unnest(%s::text[], %s::text[]) AS u(a, k)"
+                " ON CONFLICT DO NOTHING RETURNING account_key, alias",
+                [self._case_id, [PREFIX + self._digest(k)[:4] for k in new], new],
+            ).fetchall():
+                self._remember(key, alias)
+        return {k: self.mask(k) for k in dict.fromkeys(account_keys)}
+
     def unmask(self, alias: str) -> str:
         if alias in self._by_alias:
             return self._by_alias[alias]

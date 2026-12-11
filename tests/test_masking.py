@@ -114,3 +114,15 @@ def test_dev_secret_refused_outside_test_mode():
         assert require_pseudonym_secret(test_mode) == secret
     assert require_pseudonym_secret(Settings(pseudonym_secret="x" * 32)) == "x" * 32
     assert Settings().pseudonym_secret in DEV_SECRETS
+
+
+def test_mask_many_matches_mask(conn):
+    case_id = _case(conn)
+    p = Pseudonymizer(conn, case_id, SECRET)
+    known = p.mask(KEYS[0])
+    batch = Pseudonymizer(conn, case_id, SECRET).mask_many(KEYS)
+    assert batch[KEYS[0]] == known
+    fresh = Pseudonymizer(conn, case_id, SECRET)
+    assert {k: fresh.mask(k) for k in KEYS} == batch
+    assert len(set(batch.values())) == len(KEYS)
+    assert Pseudonymizer(conn, case_id, SECRET).mask_many([]) == {}

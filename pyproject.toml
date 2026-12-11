@@ -37,7 +37,7 @@ api = [
     "redis",
 ]
 agent = [
-    "mcp",
+    "mcp==2.3.0",  # 2.x: FastMCP is now mcp.server.mcpserver.MCPServer
     "google-genai",
     "groq",
     "anthropic",
