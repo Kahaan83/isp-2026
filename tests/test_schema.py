@@ -75,7 +75,12 @@ def test_db_transaction_commits_and_rolls_back(database_url):
             )
             raise RuntimeError("boom")
     with db.connect() as c:
-        ids = [r[0] for r in c.execute("SELECT id FROM rules ORDER BY id").fetchall()]
+        ids = [
+            r[0]
+            for r in c.execute(
+                "SELECT id FROM rules WHERE id IN ('r1', 'r2') ORDER BY id"  # R1-R3 are seeded
+            ).fetchall()
+        ]
     assert ids == ["r1"]
 
 

@@ -32,7 +32,7 @@ _Last updated: 12 Dec 2026 (Hitaksh)._
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
-| P1 Detection | Hitaksh | **In progress** | Done: baseline model recorded (`docs/ml/model_card.md`), Task 1.1. Next: 1.2. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P1 Detection | Hitaksh | **In progress** | Done: baseline model recorded (`docs/ml/model_card.md`), Tasks 1.1–1.2. Next: 1.3. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | Not started | |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
@@ -355,7 +355,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `R3` round trip: the receiver sent to the sender within the prior 24h, at an amount within 5% in the same currency.
 - Produces: `evaluate_rules(transactions: Path, features: Path, rules: list[RuleSpec], split: str) -> pyarrow.Table(transaction_id, rule_ids: list[str])`. It only looks at events with timestamp < t (the same-timestamp exclusion used in Phase 008).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_r1_fires_on_three_sub_threshold_sends`.
   - `test_r1_ignores_other_currency`.
   - `test_r2_fires_on_burst`.
@@ -363,9 +363,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_r3_ignores_future_return`: the return transfer happens after t, so no hit.
   - `test_disabled_rule_never_fires`.
   - `test_rules_never_read_labels`: flipping `is_laundering` on the fixture leaves the output unchanged.
-- [ ] **Step 2: Implement.** Thresholds are fitted on train with `fit_rule_params(train_split) -> dict` (aim for each rule firing on ≤ 0.2% of train). Record the fitted params in `docs/ml/model_card.md`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_rules.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: structuring, velocity and round-trip rules`.
+- [x] **Step 2: Implement.** Thresholds are fitted on train with `fit_rule_params(train_split) -> dict` (aim for each rule firing on ≤ 0.2% of train). Record the fitted params in `docs/ml/model_card.md`.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_rules.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: structuring, velocity and round-trip rules`.
 
 ### Task 1.3: Leakage-safe graph features
 

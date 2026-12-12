@@ -2,6 +2,40 @@
 
 Owner: Hitaksh. Phases that change the model add a section here; the newest model is listed first once Phase 010 lands.
 
+## Rules layer (Task 1.2)
+
+Three transparent rules, fitted on the train split without labels (`fraudlens/detection/rules.py`;
+parameters in `docs/ml/rule_params.json` and seeded into the `rules` table). Each looks only at
+events strictly before the scored transaction. The fit aims for at most 0.2% of train rows per
+rule (`fit_rule_params`).
+
+| Rule | Definition | Fitted parameters |
+|---|---|---|
+| R1 structuring | the amount is in the 10% band just below a per-currency threshold, and the sender made at least 3 earlier sends in that currency within 24h, all in the same band | per-currency thresholds (USD 250, Euro 250, Yen 250,000, Rupee 100,000, Ruble 100,000, Mexican Peso 20,000, Canadian/Australian Dollar 2,500, Yuan, Shekel, Saudi Riyal 2,000, Brazil Real, Swiss Franc, UK Pound 1,000, Bitcoin 500; default 10,000) |
+| R2 velocity | `sender_out_count_1h` is at least `k1` and at least `ratio` times the sender's 24h hourly average | `k1` = 662, `ratio` = 3 |
+| R3 round trip | the receiver sent the sender, within 24h, an amount within `tolerance` in the same currency (self-transfers never fire) | `tolerance` = 5%, window 24h |
+
+Fire counts and overlap with laundering (positives are read only to produce this table):
+
+| Rule | Train fires (rate) | Validation fires / positives | primary_test fires / positives |
+|---|---|---|---|
+| R1 | 6,179 (0.166%), 10 positives | 1,080 / 4 | 1,591 / 2 |
+| R2 | 7,422 (0.199%), 12 positives | 0 / 0 | 0 / 0 |
+| R3 | 35 (0.001%), 10 positives | 5 / 2 | 11 / 5 |
+| Any rule | 13,539 (0.363%) | 1,085 / 6 | 1,602 / 7 |
+
+What this means:
+- **R3 is the only informative rule**: 5 of 11 firings on primary_test are laundering (precision 0.45),
+  but it covers 5 of 956 positives. All of its hits are ACH-adjacent small volume; none is a non-ACH positive.
+- **R1 is near chance**: precision 0.13% on primary_test (base rate 0.11%). The label-free fit picks round
+  numbers where small amounts cluster (USD 250), not a regulatory threshold, so treat R1 as a monitoring
+  signal that feeds the rule-hit flag and the graph feature, not as a detector.
+- **R2 is inert out of sample**: the cap forced `k1` to 662, which only the single 168,672-send account
+  exceeds in train. It never fires on validation or primary_test. Lowering `k1` would breach the 0.2% cap
+  on train; this is recorded for Task 1.4's ablation instead of being tuned on validation.
+- Together the rules cover 7 of 956 primary_test positives (0.7%). They add context for analysts; the
+  model, not the rules, carries recall.
+
 ## Phase 009 baseline (12 Dec 2026)
 
 The first models trained on the Phase 008 features (`data/processed/features.parquet`), under the select/final protocol in `ml/training/train_models.py`. Phase 010 (plan Task 1.4) must beat these numbers.

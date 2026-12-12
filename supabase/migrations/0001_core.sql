@@ -25,6 +25,12 @@ CREATE TABLE rules (
     enabled     boolean NOT NULL DEFAULT true
 );
 
+-- Task 1.2: rules fitted on the train split (docs/ml/rule_params.json), no labels used.
+INSERT INTO rules (id, description, params, enabled) VALUES
+    ('R1', 'Structuring: at least 3 sends in 24h, each just below the per-currency threshold', '{"min_sends":3,"band":0.1,"window_hours":24,"thresholds":{"Australian Dollar":2500.0,"Bitcoin":500.0,"Brazil Real":1000.0,"Canadian Dollar":2500.0,"Euro":250.0,"Mexican Peso":20000.0,"Ruble":100000.0,"Rupee":100000.0,"Saudi Riyal":2000.0,"Shekel":2000.0,"Swiss Franc":1000.0,"UK Pound":1000.0,"US Dollar":250.0,"Yen":250000.0,"Yuan":2000.0,"default":10000.0}}'::jsonb, true),
+    ('R2', 'Velocity: a burst of sends in the last hour far above the sender''s 24h average', '{"k1":662,"ratio":3.0}'::jsonb, true),
+    ('R3', 'Round trip: the receiver sent the sender a similar amount within 24h', '{"tolerance":0.05,"window_hours":24}'::jsonb, true);
+
 CREATE TABLE alerts (
     id             bigserial PRIMARY KEY,
     transaction_id text UNIQUE NOT NULL,
