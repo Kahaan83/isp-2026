@@ -27,12 +27,12 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 12 Dec 2026 (Hitaksh)._
+_Last updated: 12 Dec 2026 (Hitaksh): Task 1.3 done; session paused, see `docs/handoff.md`._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
-| P1 Detection | Hitaksh | **In progress** | Done: baseline model recorded (`docs/ml/model_card.md`), Tasks 1.1–1.2. Next: 1.3. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P1 Detection | Hitaksh | **In progress** | Done: baseline model recorded (`docs/ml/model_card.md`), Tasks 1.1–1.3. Next: 1.4 (then 1.5, 1.6); uncommitted draft code for 1.4–1.6 exists, see `docs/handoff.md`. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | Not started | |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
@@ -380,15 +380,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `cp_rule_share` is the share of the account's counterparties with a rule hit on any earlier day.
 - Produces: `attach_graph_features(features: Path, transactions: Path, snapshots: Path, out: Path) -> None`. It adds `sender_*`/`receiver_*` versions of the six columns to `features_graph.parquet`, joined on the transaction's day. Accounts missing from a snapshot get zeros/false.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_cycle_detected_for_c1_c2_c3`.
   - `test_fanin_degree`.
   - `test_snapshot_excludes_same_day_edges`: an edge on day *d* is absent from snapshot *d* and present in *d+1*.
   - `test_no_label_or_split_columns_in_output`.
   - `test_attach_preserves_row_count_and_ids`.
-- [ ] **Step 2: Implement.** Aggregate edges in DuckDB, then hand the per-day edge list to NetworkX. If one day's graph exceeds memory, process by SCC.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_graph_features.py -q`. Expected: pass. Real-data run: record wall time and peak memory in `docs/ml/model_card.md`.
-- [ ] **Step 4: Commit** with message `feat: daily leakage-safe graph features`.
+- [x] **Step 2: Implement.** Aggregate edges in DuckDB, then hand the per-day edge list to NetworkX. If one day's graph exceeds memory, process by SCC.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_graph_features.py -q`. Expected: pass. Real-data run: record wall time and peak memory in `docs/ml/model_card.md`.
+- [x] **Step 4: Commit** with message `feat: daily leakage-safe graph features`.
 
 ### Task 1.4: Model selection with XGBoost and graph variants
 

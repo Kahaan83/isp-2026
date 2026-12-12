@@ -36,6 +36,21 @@ What this means:
 - Together the rules cover 7 of 956 primary_test positives (0.7%). They add context for analysts; the
   model, not the rules, carries recall.
 
+## Graph features (Task 1.3)
+
+Daily leakage-safe snapshots: for each day d from 2022-09-02 to 09-18, edges with timestamp in [d-7, d), self-loops dropped. A transaction on day d reads the snapshot for day d, so same-day and later edges never reach it. Six columns per side (`sender_*`, `receiver_*`): `in_degree`, `out_degree`, `fan_ratio` (in/(in+out)), `in_short_cycle` (account on a directed cycle of length <= 4), `scc_size`, `cp_rule_share` (share of counterparties that sent a rule-hit transaction before day d). Accounts missing from a snapshot get 0/false. No label or split column is read.
+
+Real-data run (i3-8130U, 8 GB, DuckDB 1500 MB / 2 threads, temp on D:):
+
+| Step | Wall time | Peak process memory |
+| --- | --- | --- |
+| `build_daily_snapshots` (17 days, 5,820,986 account-day rows) | 68.5 s | 1,441 MB |
+| `attach_graph_features` (5,078,345 rows, 30 -> 42 columns) | 204.0 s | no increase over the snapshot peak |
+
+Short cycles use the diagonals of A^2, A^3, A^4 on scipy sparse row blocks (20,000 rows); `networkx.simple_cycles(length_bound=4)` is the test oracle (6 random graphs agree). The giant strongly connected component peaks at 8,441 accounts (validation-period snapshots) and was handled without fallback.
+
+Validation on the real output: row count and ids equal `features.parquet`; 0 nulls in the 12 new columns; degrees recomputed independently in SQL for 400 random transactions (4 values each) match exactly (0 mismatches). Test-split snapshots are far smaller than train/validation ones (max SCC 18 vs 5,016 / 8,441) because the data thins out after 09-10, so graph features are not distributed like train; Task 1.4's ablation (base vs base+graph) is where that is judged.
+
 ## Phase 009 baseline (12 Dec 2026)
 
 The first models trained on the Phase 008 features (`data/processed/features.parquet`), under the select/final protocol in `ml/training/train_models.py`. Phase 010 (plan Task 1.4) must beat these numbers.
