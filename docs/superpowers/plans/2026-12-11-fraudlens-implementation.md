@@ -32,7 +32,7 @@ _Last updated: 12 Dec 2026 (Hitaksh)._
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
-| P1 Detection | Hitaksh | **In progress** | Phase 009 baseline done on `build/p1-detection`: GBM primary_test AP 0.307, recall 0.38 at a 0.1% budget (`docs/ml/model_card.md`). It misses every non-ACH positive. Tasks 1.1–1.6 not started. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P1 Detection | Hitaksh | **In progress** | Done: baseline model recorded (`docs/ml/model_card.md`), Task 1.1. Next: 1.2. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | Not started | |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
@@ -334,14 +334,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `match_patterns(patterns: Path, transactions: Path, out: Path) -> MatchReport(rows: int, matched: int, ambiguous: int, unmatched: int)`. It writes `pattern_membership.parquet(transaction_id, attempt_id, typology)`.
   - Matching uses minute-truncated timestamp, canonical keys of both endpoints, both amounts, both currencies and format. A row with more than one candidate is `ambiguous` and not written.
 
-- [ ] **Step 1: Write failing tests** on the fixture patterns file:
+- [x] **Step 1: Write failing tests** on the fixture patterns file:
   - `test_parse_two_attempts_with_typologies`.
   - `test_match_rate_full_on_fixture` (`matched == rows`).
   - `test_ambiguous_rows_not_written` (duplicate a fixture transaction; that row is counted ambiguous).
   - `test_padded_bank_ids_match`.
-- [ ] **Step 2: Implement** with DuckDB, reusing `canonical_account_key`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_patterns.py -q`. Expected: pass. Then run on real data and record the `MatchReport` in `docs/eval/results.md`.
-- [ ] **Step 4: Commit** with message `feat: patterns matcher for typology evaluation`.
+- [x] **Step 2: Implement** with DuckDB, reusing `canonical_account_key`.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_patterns.py -q`. Expected: pass. Then run on real data and record the `MatchReport` in `docs/eval/results.md`.
+- [x] **Step 4: Commit** with message `feat: patterns matcher for typology evaluation`.
 
 ### Task 1.2: Rules layer
 

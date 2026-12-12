@@ -161,4 +161,8 @@ Phase 009: Verification: export matrices reconcile with Phase 008 (rows, positiv
 Phase 009: Finding for Tasks 1.2/1.3: the GBM flags no non-ACH positive on primary_test (122 of 956: Cheque 60, Credit Card 33, Cash 19, Bitcoin 10; mean score <= 0.005).
 Phase 009: Note: an earlier select run on 11 Dec was killed when its session ended, leaving no output; the 12 Dec run replaced it.
 Git: local fraudlens-data-ml-pipeline reset to the rewritten origin (identical tree, old commit 39ae102 dropped); build/p1-detection branched from origin/master 6f57529.
+Task 1.1 (Hitaksh): installed into the project .venv (Python 3.13, not the pinned 3.11): pytest 9.2.0, ruff, faker, scipy, joblib, threadpoolctl, scikit-learn 1.10.0, networkx 3.6.1, xgboost 3.2.0, pydantic(-settings), psycopg[binary]; numpy 2.5.5 and duckdb 2.0.1 unchanged — cost if wrong: 3.13 and sklearn 1.10.0 differ from the pyproject pins (3.11, 1.9.1); models trained here may need a rerun under the pins.
+Task 1.1: Ruling: a pattern row with exactly one candidate transaction is written; more than one is ambiguous, none is unmatched (spec); a transaction claimed by two different attempts is written once per attempt — cost if wrong: none seen, real data has 3,209 distinct ids for 3,209 rows.
+Task 1.1: Ruling: amounts compared as DECIMAL(19,6), not DOUBLE, so equality is exact — cost if wrong: none.
+Task 1.1: Verified: tests/test_patterns.py 12 passed; real data 3,209/3,209 matched, 0 ambiguous, 0 unmatched, all matched rows are positives (docs/eval/results.md). Patterns cover 3,209 of 5,177 positives.
 ```
