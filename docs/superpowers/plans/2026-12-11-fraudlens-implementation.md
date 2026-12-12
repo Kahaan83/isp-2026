@@ -27,12 +27,12 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 12 Dec 2026 (Kahaan)._
+_Last updated: 12 Dec 2026 (Hitaksh)._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
-| P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P1 Detection | Hitaksh | **In progress** | Phase 009 baseline done on `build/p1-detection`: GBM primary_test AP 0.307, recall 0.38 at a 0.1% budget (`docs/ml/model_card.md`). It misses every non-ACH positive. Tasks 1.1–1.6 not started. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | Not started | |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
@@ -406,7 +406,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_select_picks_highest_validation_ap`.
   - `test_select_never_opens_test_files` (monkeypatch `np.load` to raise on `primary_test`/`tail_stress` paths).
   - `test_final_refuses_second_run`.
-- [ ] **Step 2: Implement.** If Hitaksh already ran Phase 009 `final`, copy its metrics into `docs/ml/model_card.md` as "Phase 009 baseline" before running Phase 010.
+- [ ] **Step 2: Implement.** If Hitaksh already ran Phase 009 `final`, copy its metrics into `docs/ml/model_card.md` as "Phase 009 baseline" before running Phase 010. _(Phase 009 `final` ran on 12 Dec and its metrics are in the model card; XGBoost and graph candidates not started, so the step stays open.)_
 - [ ] **Step 3: Verify.** Run `python -m pytest tests/test_train_models.py -q`. Expected: pass. Run `select`, then `final`, on real data once.
 - [ ] **Step 4: Commit** with message `feat: XGBoost and graph-feature candidates under select/final protocol`.
 

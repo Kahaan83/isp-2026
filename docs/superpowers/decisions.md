@@ -152,4 +152,13 @@ Final: minor (deferred): test gaps — no loop-level raw-key-never-sent test, no
 Final: fix pass committed 99cf5ce; full suite 160 passed, 2 skipped (live), ruff clean.
 P4 Compose re-verified after the fix pass (99cf5ce, image rebuilt): investigate_alert.delay(1) via the worker -> report_ready (needs_more_info report, 5 steps), case version 2; sweep_stale_investigations.delay() ran on the worker -> [] (nothing stale). Beat's 5-minute firing not observed (stack was up < 5 min).
 P4: Ruling: plan workspace (.superpowers/sdd/...) kept, as in P2 — it holds every phase's ledger — cost if wrong: a git-ignored folder lingers.
+Phase 009 (P1 Task 1.4 prerequisite, Hitaksh): select ran 12 Dec 2026 (1,483 s, 13 candidates); final ran once. Results in docs/ml/model_card.md; artifacts in ml/artifacts/phase009 (git-ignored).
+Phase 009: Ruling: trained with system Python 3.13.0 + scikit-learn 1.9.0 + NumPy 2.4.4 (the project .venv had no scikit-learn, and installs were not approved at the time), not the pinned 1.9.1 / 2.4.6 — cost if wrong: the pickled models load only under 1.9.0; small numeric differences if Phase 010 reruns under the pins.
+Phase 009: Ruling: GBM early stopping and model choice both use validation (no refit on train+validation); test was untouched until the single final run — cost if wrong: validation AP is optimistic (0.442 val vs 0.307 primary_test).
+Phase 009: Ruling: operating threshold = best F1 on validation per family — cost if wrong: the linear cut does not transfer (313 val alerts -> 12,188 test alerts); Task 1.5 should set thresholds from an alert budget instead.
+Phase 009: Ruling: GBM without hour_of_day/day_of_week (validation AP 0.422 vs 0.395 with them) — cost if wrong: none for ranking; Phase 010 must repeat the ablation, as Task 1.4 already plans.
+Phase 009: Verification: export matrices reconcile with Phase 008 (rows, positives, per-column nulls per split; no unseen categories); select/final smoke-tested on a 1/12 slice; final refuses a second run.
+Phase 009: Finding for Tasks 1.2/1.3: the GBM flags no non-ACH positive on primary_test (122 of 956: Cheque 60, Credit Card 33, Cash 19, Bitcoin 10; mean score <= 0.005).
+Phase 009: Note: an earlier select run on 11 Dec was killed when its session ended, leaving no output; the 12 Dec run replaced it.
+Git: local fraudlens-data-ml-pipeline reset to the rewritten origin (identical tree, old commit 39ae102 dropped); build/p1-detection branched from origin/master 6f57529.
 ```
